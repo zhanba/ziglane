@@ -9,7 +9,7 @@ First public source release of Ziglane Proxy Switcher for Chrome.
 - Use a trusted PAC script or server. Local syntax checks catch unsupported entry points before activation. A recovery action remains visible for remote PAC profiles.
 - Enable optional Site tools to add exact-host rules. The choice stays on this device and is excluded from backups.
 - Fetch HTTPS lists manually. Failed updates leave the previous draft intact.
-- Preview and import common ZeroOmega and SwitchyOmega backups, including simple virtual profiles. Review [migration limits](docs/compatibility.md) before switching.
+- Preview, merge or restore Ziglane JSON backups.
 - Retain settings when updating earlier unpacked builds in place. Backups created before the rename remain readable. New exports use the Ziglane name.
 
 See the [privacy policy](PRIVACY.md) and [support guide](SUPPORT.md).

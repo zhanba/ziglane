@@ -1,14 +1,14 @@
 import { AlertCircle, Download, FileUp, Info, LoaderCircle } from 'lucide-react'
 import { useDeferredValue, useMemo, useRef, useState } from 'react'
-import { decodeList, type ListFormat, listLimit, listUrl, parseList } from '../core/lists'
+import { listLimit, listUrl, parseList } from '../core/lists'
 import { type AutoProfile, quantity, type RuleList, ruleTargets, upsertProfile } from '../core/model'
 import { downloadList } from '../platform/lists'
 import { useApp } from '../ui/app'
 import { Footer, Modal, Select, Switch } from '../ui/components'
 
-function check(text: string, format: ListFormat) {
+function check(text: string) {
   try {
-    const result = parseList(text, format)
+    const result = parseList(text)
     return { count: result.entries.length, skipped: result.skipped, error: '' }
   } catch (e) {
     return {
@@ -17,14 +17,6 @@ function check(text: string, format: ListFormat) {
       error: e instanceof Error ? e.message : 'Could not parse this list.',
     }
   }
-}
-
-const hints = {
-  Domains: 'One domain per line, including subdomains. Start exceptions with ! as in !api.example.com.',
-  AutoProxy:
-    'Use ||example.com, URL wildcards or @@ exceptions. Base64 is supported. Regular expressions and advanced options are skipped.',
-  Switchy:
-    'Use hostnames, URLs, IPv4 ranges and ! exceptions in single-target SwitchyOmega Conditions lists.',
 }
 
 export function ListEditor({
@@ -37,7 +29,6 @@ export function ListEditor({
   revision: number
 }) {
   const { config, save, busy } = useApp()
-  const [format, setFormat] = useState<ListFormat>(profile.list?.format ?? 'Domains')
   const [target, setTarget] = useState(
     profile.list?.target ?? ruleTargets(config).find((p) => p.type === 'fixed')?.id ?? 'direct',
   )
@@ -49,24 +40,18 @@ export function ListEditor({
   const [remove, setRemove] = useState(false)
   const file = useRef<HTMLInputElement>(null)
   const deferred = useDeferredValue(text)
-  const parsed = useMemo(() => check(deferred, format), [deferred, format])
+  const parsed = useMemo(() => check(deferred), [deferred])
 
   async function load(input?: File) {
     setLoading(true)
     setError('')
     try {
       if (input && input.size > listLimit) throw new Error('Rule lists can be up to 1 MB.')
-      const source = decodeList(input ? await input.text() : await downloadList(url))
+      const source = (input ? await input.text() : await downloadList(url)).trim()
       if (!source.length) throw new Error('The list is empty. Check the source.')
-      const detected = /^\[autoproxy/i.test(source)
-        ? 'AutoProxy'
-        : /^\[switchyomega conditions/i.test(source)
-          ? 'Switchy'
-          : format
       // Only replace the draft after checking the downloaded or uploaded text.
-      if (!parseList(source, detected).entries.length)
+      if (!parseList(source).entries.length)
         throw new Error('No supported rules found. Check the source and list format.')
-      setFormat(detected)
       if (input) setUrl('')
       setText(source)
       if (!profile.list?.text) setEnabled(true)
@@ -82,7 +67,7 @@ export function ListEditor({
     if (!remove) {
       if (url.trim() && !listUrl(url)) return setError('Enter a valid HTTPS list URL.')
       if (!parsed.count) return setError('Fetch or paste a valid list first.')
-      list = { format, target, enabled, url: url.trim() || undefined, text: decodeList(text) }
+      list = { target, enabled, url: url.trim() || undefined, text: text.trim() }
     }
     if (
       await save(
@@ -115,33 +100,16 @@ export function ListEditor({
                   onChange={() => setEnabled(!enabled)}
                 />
               </div>
-              <div className="list-fields">
-                <label className="field">
-                  Format
-                  <Select
-                    value={format}
-                    disabled={loading}
-                    onChange={(e) => {
-                      setFormat(e.target.value as ListFormat)
-                      setError('')
-                    }}
-                  >
-                    <option value="Domains">Domains</option>
-                    <option value="AutoProxy">AutoProxy</option>
-                    <option value="Switchy">SwitchyOmega</option>
-                  </Select>
-                </label>
-                <label className="field">
-                  Route matches to
-                  <Select value={target} onChange={(e) => setTarget(e.target.value)}>
-                    {ruleTargets(config).map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                      </option>
-                    ))}
-                  </Select>
-                </label>
-              </div>
+              <label className="field">
+                Route matches to
+                <Select value={target} onChange={(e) => setTarget(e.target.value)}>
+                  {ruleTargets(config).map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </Select>
+              </label>
               <div className="field">
                 <label htmlFor="list-url">List URL (optional)</label>
                 <div className="row">
@@ -206,7 +174,10 @@ export function ListEditor({
                     setError('')
                   }}
                 />
-                <span className="hint">{hints[format]}</span>
+                <span className="hint">
+                  One domain per line, including subdomains. Start exceptions with ! as in
+                  !api.example.com.
+                </span>
                 {text.trim() && !parsed.error && (
                   <p className={parsed.skipped.length ? 'warning' : 'hint'}>
                     {quantity(parsed.count, 'rule')} found

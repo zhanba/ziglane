@@ -103,7 +103,7 @@ export function decide(table: RoutingTable, url: string, hostname: string): Deci
     }
   }
   function fromList(list: ListIndex) {
-    let best = list.hosts[`$${host}`] ?? Infinity
+    let best = Infinity
     let pattern = host
     let suffix = host
     while (suffix) {

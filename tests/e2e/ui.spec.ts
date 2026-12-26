@@ -73,8 +73,7 @@ test('create an auto profile, reorder rules, load a list and trace results', asy
   await page.getByLabel('Route to').selectOption('socks')
   await button(page, 'Save changes').click()
   await button(page, 'Add list').click()
-  await page.getByLabel('Format').selectOption('AutoProxy')
-  await page.getByLabel('Rule text').fill('[AutoProxy 0.2.9]\n||rules.test\n@@||skip.rules.test')
+  await page.getByLabel('Rule text').fill('rules.test\n!skip.rules.test')
   await expect(page.getByText('2 rules found')).toBeVisible()
   await button(page, 'Save list').click()
   await button(page, 'Test route').click()
@@ -134,7 +133,7 @@ test('exports a valid backup, previews a file before merging or replacing', asyn
   expect(backup.app).toBe('ziglane')
   await button(page, 'Choose backup').click()
   const input = page.locator('input[type=file]')
-  await input.setInputFiles({ name: 'bad.bak', mimeType: 'text/plain', buffer: Buffer.from('bad') })
+  await input.setInputFiles({ name: 'bad.json', mimeType: 'text/plain', buffer: Buffer.from('bad') })
   await expect(page.getByRole('alert')).toContainText('Could not read this file')
   await input.setInputFiles(path)
   await expect(page.getByRole('dialog')).toContainText('4 profiles')
@@ -264,8 +263,7 @@ test('a failed manual HTTPS update keeps the saved rules and does not follow red
     const headers = { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'text/plain' }
     if (route.request().url().endsWith('/redirect')) redirected = true
     reads++
-    if (reads === 1)
-      await route.fulfill({ headers, body: '[AutoProxy 0.2.9]\n||listed.test\n@@||skip.listed.test' })
+    if (reads === 1) await route.fulfill({ headers, body: 'listed.test\n!skip.listed.test' })
     else if (reads === 2) await route.fulfill({ headers, body: '<!doctype html><body>Sign in</body>' })
     else
       await route.fulfill({
@@ -278,22 +276,20 @@ test('a failed manual HTTPS update keeps the saved rules and does not follow red
   await page.getByLabel('List URL').fill('https://list.example.test/rules')
   expect(reads).toBe(0)
   await button(page, 'Fetch').click()
-  await expect(page.getByLabel('Format')).toHaveValue('AutoProxy')
   await expect(page.getByLabel('Rule text')).toHaveValue(/listed\.test/)
   await button(page, 'Save list').click()
   await button(page, 'Manage list').click()
   expect(reads).toBe(1)
-  await page.getByLabel('Rule text').fill('||listed.test\n||unsaved.test')
+  await page.getByLabel('Rule text').fill('listed.test\nunsaved.test')
   await button(page, 'Update').click()
   await expect(page.getByRole('alert')).toContainText('returned a web page')
   await expect(page.getByLabel('Rule text')).toHaveValue(/unsaved\.test/)
   await page.locator('input[type=file]').setInputFiles({
     name: 'empty.txt',
     mimeType: 'text/plain',
-    buffer: Buffer.from('[SwitchyOmega Conditions]\n# no entries'),
+    buffer: Buffer.from('# no entries'),
   })
   await expect(page.getByRole('alert')).toContainText('No supported rules')
-  await expect(page.getByLabel('Format')).toHaveValue('AutoProxy')
   await expect(page.getByLabel('Rule text')).toHaveValue(/unsaved\.test/)
   await button(page, 'Update').click()
   await expect(page.getByRole('alert')).toContainText('Could not fetch this list')

@@ -103,19 +103,3 @@
 .import-summary small {
   flex: none;
 }
-.import-warnings {
-  padding: 12px;
-  background: var(--warning-bg);
-  color: var(--warning);
-  font-size: 13px;
-  border-radius: 9px;
-}
-.import-warnings ul {
-  padding: 8px 0 0 18px;
-  max-height: 130px;
-  overflow: auto;
-}
-summary {
-  cursor: pointer;
-  font-weight: 550;
-}

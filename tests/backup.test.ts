@@ -10,71 +10,13 @@ import {
 } from '../src/core/model'
 import { testRoute } from '../src/core/routing'
 
-const legacy = {
-  schemaVersion: 2,
-  '+Development': {
-    name: 'Development',
-    profileType: 'FixedProfile',
-    fallbackProxy: { host: 'proxy.example.test', port: 1080, scheme: 'socks5' },
-    bypassList: [
-      { conditionType: 'BypassCondition', pattern: '::1' },
-      { pattern: 'localhost' },
-      '127.0.0.1',
-    ],
-  },
-  '+auto switch': {
-    name: 'auto switch',
-    profileType: 'SwitchProfile',
-    defaultProfileName: 'direct',
-    rules: [
-      {
-        profileName: 'direct',
-        condition: { conditionType: 'HostWildcardCondition', pattern: 'intranet.example.com' },
-      },
-      {
-        profileName: 'Development',
-        condition: { conditionType: 'HostWildcardCondition', pattern: '*.example.com|*.example.net' },
-      },
-      {
-        profileName: 'Development',
-        condition: { conditionType: 'HostWildcardCondition', pattern: '**.example.org' },
-      },
-    ],
-  },
-}
-
-describe('migrating and backing up', () => {
+describe('Ziglane backups', () => {
   it('reads backups from before the rename and exports the new format', () => {
     const config = initialConfig(true)
     const old = JSON.stringify({ app: 'zero-proxy', config })
-    expect(parseBackup(old).config).toEqual(config)
+    expect(parseBackup(old)).toEqual(config)
     expect(JSON.parse(exportBackup(config))).toEqual({ app: 'ziglane', config })
   })
-  it('keeps routing references separate when names collide with English built-ins', () => {
-    const backup = {
-      schemaVersion: 2,
-      '+Direct': { ...legacy['+Development'], name: 'Direct' },
-      '+System': {
-        profileType: 'SwitchProfile',
-        defaultProfileName: 'direct',
-        rules: [
-          {
-            profileName: 'Direct',
-            condition: { conditionType: 'HostWildcardCondition', pattern: 'test.example.org' },
-          },
-        ],
-      },
-    }
-    const { config, warnings } = parseBackup(JSON.stringify(backup))
-    const [fixed, auto] = config.profiles
-    expect(fixed?.name).toBe('Direct (2)')
-    expect(auto?.name).toBe('System (2)')
-    expect(warnings).toHaveLength(2)
-    if (!fixed || auto?.type !== 'auto') throw new Error('Missing migrated profiles')
-    expect(testRoute(config, auto, 'test.example.org').target).toBe(fixed.id)
-    expect(testRoute(config, auto, 'other.example.org').target).toBe('direct')
-  })
-
   it('fits suffixes without cutting a Unicode character in two', () => {
     const base = 'W'.repeat(42)
     const name = `${base}🌐`
@@ -89,123 +31,30 @@ describe('migrating and backing up', () => {
     const config = initialConfig(true)
     config.preferences.startup = 'local'
     const restored = parseBackup(exportBackup(config))
-    expect(restored.config).toEqual(config)
-    const replacement = applyImport(initialConfig(), restored.config, true)
+    expect(restored).toEqual(config)
+    const replacement = applyImport(initialConfig(), restored, true)
     expect(replacement.activeId).toBeNull()
     expect(replacement.preferences.startup).toBeNull()
     expect(replacement.profiles).toEqual(config.profiles)
   })
-  it('supports base64 .bak with Unicode, wildcard variants and multiple alternatives', () => {
-    const plan = parseBackup(Buffer.from(JSON.stringify(legacy), 'utf8').toString('base64'))
-    expect(plan.warnings).toEqual([])
-    const [server, auto] = plan.config.profiles
-    if (server?.type !== 'fixed' || auto?.type !== 'auto') throw new Error('missing profiles')
-    expect(server.bypass).toEqual(['[::1]', 'localhost', '127.0.0.1'])
-    expect(server.name).toBe('Development')
-    for (const url of ['test.example.com', 'example.com', 'example.net', 'test.example.org']) {
-      expect(testRoute(plan.config, auto, url).directive).toBe('SOCKS5 proxy.example.test:1080')
-    }
-    for (const url of ['intranet.example.com', 'example.org', 'notexample.net']) {
-      expect(testRoute(plan.config, auto, url).directive).toBe('DIRECT')
-    }
+  it('remaps domain list targets when merging profiles', () => {
+    const config = initialConfig()
+    const auto = config.profiles.find((p) => p.type === 'auto')
+    if (!auto) throw new Error('Missing profile')
+    auto.list = { enabled: true, target: 'local', text: 'listed.test' }
+    const merged = applyImport(initialConfig(), parseBackup(exportBackup(config)), false)
+    const copy = merged.profiles.find((p) => p.type === 'auto' && p.id !== auto.id)
+    if (copy?.type !== 'auto') throw new Error('Missing copy')
+    expect(copy.list?.target).not.toBe('local')
+    expect(testRoute(merged, copy, 'listed.test').target).toBe(copy.list?.target)
   })
-
-  it('migrates an attached rule list and remaps its target when merging', () => {
-    const backup = {
-      ...legacy,
-      '+auto switch': { ...legacy['+auto switch'], defaultProfileName: '__ruleListOf_auto switch' },
-      '+__ruleListOf_auto switch': {
-        profileType: 'RuleListProfile',
-        defaultProfileName: 'direct',
-        matchProfileName: 'Development',
-        format: 'AutoProxy',
-        sourceUrl: 'https://rules.example.test/list',
-        ruleList: '[AutoProxy 0.2.9]\n||listed.example.test\n@@||local.listed.example.test',
-      },
-    }
-    const plan = parseBackup(JSON.stringify(backup))
-    expect(plan.warnings).toHaveLength(0)
-    const current = initialConfig(true)
-    const merged = applyImport(current, plan.config, false)
-    const added = merged.profiles.slice(current.profiles.length)
-    const [server, auto] = added
-    expect(added).toHaveLength(2)
-    if (server?.type !== 'fixed' || auto?.type !== 'auto') throw new Error('migration failed')
-    expect(server.id).not.toBe(plan.config.profiles[0]?.id)
-    expect(server.name).toBe('Development (2)')
-    expect(auto.list?.target).toBe(server.id)
-    expect(testRoute(merged, auto, 'listed.example.test').target).toBe(server.id)
-    expect(testRoute(merged, auto, 'local.listed.example.test').target).toBe('direct')
-    expect(testRoute(merged, auto, 'www.example.com').target).toBe(server.id)
-    expect(merged.activeId).toBe('auto')
-    expect(merged.profiles.slice(0, current.profiles.length)).toEqual(current.profiles)
-    expect(() => removeProfile(merged, server.id)).toThrow()
-  })
-
-  it('resolves simple virtual profiles before remapping references, and skips cycles', () => {
-    const plan = parseBackup(
-      JSON.stringify({
-        '+Work': { profileType: 'VirtualProfile', defaultProfileName: 'Development' },
-        '+Loop': { profileType: 'VirtualProfile', defaultProfileName: 'Loop' },
-        '+Route': {
-          profileType: 'SwitchProfile',
-          defaultProfileName: 'direct',
-          rules: [
-            {
-              profileName: 'Work',
-              condition: { conditionType: 'HostWildcardCondition', pattern: '*.example.com' },
-            },
-          ],
-        },
-        '+Development': legacy['+Development'],
-      }),
-    )
-    expect(plan.warnings.join(' ')).toMatch(/Converted.*Work.*Skipped virtual profile.*Loop/)
-    const merged = applyImport(initialConfig(true), plan.config, false)
-    expect(merged.profiles.some((p) => p.name === 'Loop')).toBe(false)
-    for (const name of ['Route', 'Work']) {
-      const profile = merged.profiles.find((p) => p.name === name)
-      if (profile?.type !== 'auto') throw new Error('Expected an automatic profile')
-      expect(testRoute(merged, profile, 'docs.example.com').directive).toBe(
-        'SOCKS5 proxy.example.test:1080',
-      )
-    }
-  })
-
-  it('preserves remote-only list URLs disabled without fetching and reports unsupported data', () => {
-    const data = {
-      ...legacy,
-      '+Development': {
-        ...legacy['+Development'],
-        auth: { all: { username: 'user', password: 'should-not-persist' } },
-      },
-      '+remote-list': {
-        profileType: 'AutoProxyRuleListProfile',
-        sourceUrl: 'https://example.test/list',
-        matchProfileName: 'Development',
-      },
-      '+pac': { profileType: 'PacProfile', pacUrl: 'https://example.test/proxy.pac' },
-      '+unsupported': { profileType: 'VirtualProfile' },
-    }
-    const plan = parseBackup(JSON.stringify(data))
-    expect(plan.warnings).toHaveLength(3)
-    expect(JSON.stringify(plan)).not.toContain('should-not-persist')
-    const list = plan.config.profiles.find((p) => p.name === 'remote-list')
-    expect(list).toMatchObject({
-      type: 'auto',
-      list: { enabled: false, text: '', url: 'https://example.test/list' },
-    })
-    expect(plan.config.profiles.find((p) => p.name === 'pac')).toMatchObject({
-      type: 'pac',
-      source: 'url',
-    })
-  })
-
   it('rejects unreadable or malformed data', () => {
     for (const raw of [
       '',
       '{}',
       'null',
+      btoa(exportBackup(initialConfig())),
+      JSON.stringify({ app: 'other', config: initialConfig() }),
       '{',
       '{"app":"ziglane","config":{}}',
       '{"app":"zero-proxy","config":{}}',

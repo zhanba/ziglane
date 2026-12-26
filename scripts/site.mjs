@@ -37,7 +37,7 @@ const screens = [
   [
     'backups',
     'Backups',
-    'Save a copy of your settings or preview a ZeroOmega backup. Review skipped entries before you import.',
+    'Export your settings to JSON or preview a Ziglane backup before restoring it.',
     'Export to JSON or choose a backup to import.',
   ],
   [
@@ -94,18 +94,6 @@ await page(
   'Switch between your own proxies, route sites by rule, and test routing decisions locally in Chrome.',
   home,
 )
-const migration = 'switchyomega-alternative'
-await page(
-  migration,
-  'SwitchyOmega alternative for Chrome · Migrate to Ziglane',
-  'Move from SwitchyOmega or ZeroOmega to Ziglane. Preview a backup, check compatibility and test proxy rules locally before switching.',
-  fill(await read('site/migration.html'), {
-    github,
-    install: store,
-    auto: device('auto'),
-    direct: device('direct'),
-  }),
-)
 await page(
   'privacy',
   'Privacy policy · Ziglane',
@@ -115,7 +103,7 @@ await page(
 await page(
   'support',
   'Support · Ziglane',
-  'Set up your first proxy, check a site rule, migrate from ZeroOmega and restore browser defaults.',
+  'Set up your first proxy, check a site rule and restore browser defaults.',
   `<article class="article">${documentBody('SUPPORT')}</article>`,
 )
 await page(
@@ -128,7 +116,7 @@ await emit('site.css', styles)
 await emit('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`)
 await emit(
   'sitemap.xml',
-  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['', migration, 'support', 'privacy'].map((page) => `<url><loc>${origin}/${page}</loc></url>`).join('\n')}\n</urlset>\n`,
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['', 'support', 'privacy'].map((page) => `<url><loc>${origin}/${page}</loc></url>`).join('\n')}\n</urlset>\n`,
 )
 const copies = [
   ['LICENSE', 'LICENSE.txt'],

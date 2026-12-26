@@ -444,8 +444,3 @@
     align-items: stretch;
   }
 }
-.list-fields {
-  display: grid;
-  gap: 12px;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-}

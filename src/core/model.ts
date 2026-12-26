@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { listFormats, listLimit, listUrl, parseList } from './lists'
+import { listLimit, listUrl, parseList } from './lists'
 
 import {
   type Condition,
@@ -67,17 +67,22 @@ const fixedSchema = z
       .max(2048),
   })
   .refine((p) => p.server || p.http || p.https, 'Set up at least one proxy server.')
-const listSchema = z.object({
-  format: z.enum(listFormats),
-  target: idSchema,
-  enabled: z.boolean(),
-  text: z.string().max(listLimit),
-  url: z
-    .string()
-    .max(4096)
-    .refine((value) => !!listUrl(value))
-    .optional(),
-})
+const listSchema = z
+  .object({
+    format: z.string().optional(),
+    target: idSchema,
+    enabled: z.boolean(),
+    text: z.string().max(listLimit),
+    url: z
+      .string()
+      .max(4096)
+      .refine((value) => !!listUrl(value))
+      .optional(),
+  })
+  .transform(({ format, ...list }) => {
+    // Preserve the draft without applying domain rules to an unsupported saved list.
+    return format && format !== 'Domains' ? { ...list, enabled: false } : list
+  })
 const autoSchema = z.object({
   ...common,
   type: z.literal('auto'),
@@ -215,7 +220,7 @@ export function validateConfig(input: unknown): Config {
     )
       throw new Error(`Choose Direct or an existing proxy as the target for “${p.name}”.`)
     if (p.list) {
-      const parsed = parseList(p.list.text, p.list.format)
+      const parsed = parseList(p.list.text)
       if (p.list.enabled && !parsed.entries.length)
         throw new Error(`Check the rule list for “${p.name}”.`)
     }

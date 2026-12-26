@@ -27,7 +27,7 @@ export function Disk({ importing = false }: { importing?: boolean }) {
           fontWeight="500"
           fill="#242422"
         >
-          {importing ? '.BAK' : '.JSON'}
+          .JSON
         </text>
       </g>
     </svg>

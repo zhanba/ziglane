@@ -291,8 +291,8 @@ function RuleList({ profile, go, show }: Actions & { profile: AutoProfile }) {
                   )}
                   <p className="hint">
                     {profile.list
-                      ? `${profile.list.format === 'Switchy' ? 'SwitchyOmega' : profile.list.format} · ${profile.list.text ? `Route matches to ${findProfile(config, profile.list.target)?.name}` : 'Ready to fetch'}`
-                      : 'After manual rules, check a list of domains, AutoProxy or SwitchyOmega conditions.'}
+                      ? `Domains · ${profile.list.text ? `Route matches to ${findProfile(config, profile.list.target)?.name}` : 'Ready to fetch'}`
+                      : 'Check a domain list after manual rules.'}
                   </p>
                 </div>
               </div>

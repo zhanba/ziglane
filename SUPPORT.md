@@ -28,10 +28,6 @@ Rule lists require a direct HTTPS URL with permission for its host. Sign-in page
 
 For a PAC script, check its trusted source and its top-level FindProxyForURL function. Chrome can accept a setting before a script download or evaluation fails. Restore default if pages stop loading.
 
-## Can I bring an existing setup?
-
-Follow the [SwitchyOmega and ZeroOmega migration guide](https://ziglane.ryannz.com/switchyomega-alternative). Export a backup first. In Backups choose a JSON or .bak file, review the warnings and merge or replace the profiles. Imported profiles require explicit activation. See the [compatibility guide](https://github.com/zhanba/ziglane/blob/main/docs/compatibility.md) for supported formats and limits.
-
 ## How do I report an issue?
 
 [Open a GitHub issue](https://github.com/zhanba/ziglane/issues/new) with your browser and extension versions, operating system, profile type, steps, expected result and what happened. Use example.com and made-up addresses to reproduce the issue. Remove tokens and personal details from screenshots. Issues are public. Do not attach a real backup or include private network information.

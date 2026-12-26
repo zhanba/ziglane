@@ -1,6 +1,6 @@
 import { AlertCircle, ArrowDownToLine, FileCheck2, FileUp, Info } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { applyImport, exportBackup, type ImportPlan, maxFileSize, parseBackup } from '../core/backup'
+import { applyImport, exportBackup, maxFileSize, parseBackup } from '../core/backup'
 import { type Config, quantity, typeNames } from '../core/model'
 import { useApp } from '../ui/app'
 import { Footer, Modal } from '../ui/components'
@@ -51,10 +51,7 @@ export function BackupPage({ show }: Pick<Actions, 'show'>) {
           </div>
           <div>
             <h2>Import settings</h2>
-            <p>
-              Preview profiles from Ziglane, ZeroOmega or SwitchyOmega, then merge them or replace your
-              settings.
-            </p>
+            <p>Preview a Ziglane JSON backup, then merge profiles or replace your settings.</p>
           </div>
           <button className="btn" type="button" onClick={() => show({ type: 'import' })}>
             <FileUp size={16} /> Choose backup
@@ -71,7 +68,7 @@ export function BackupPage({ show }: Pick<Actions, 'show'>) {
 
 export function ImportDialog({ close }: { close: () => void }) {
   const { config, save, busy, preview, revision } = useApp()
-  const [plan, setPlan] = useState<ImportPlan>()
+  const [incoming, setIncoming] = useState<Config>()
   const [name, setName] = useState('')
   const [error, setError] = useState('')
   const [replace, setReplace] = useState(false)
@@ -81,23 +78,23 @@ export function ImportDialog({ close }: { close: () => void }) {
   async function read(file: File | undefined) {
     if (!file) return
     setError('')
-    setPlan(undefined)
+    setIncoming(undefined)
     setReplace(false)
     try {
       if (file.size > maxFileSize) throw new Error('Backups can be up to 8 MB.')
       const result = parseBackup(await file.text())
       setName(file.name)
-      setPlan(result)
+      setIncoming(result)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not read this file.')
     }
   }
 
   async function submit() {
-    if (!plan) return
+    if (!incoming) return
     try {
-      const result = applyImport(config, plan.config, replace)
-      if (await save(result, `Imported ${quantity(plan.config.profiles.length, 'profile')}`, revision))
+      const result = applyImport(config, incoming, replace)
+      if (await save(result, `Imported ${quantity(incoming.profiles.length, 'profile')}`, revision))
         close()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not import this file.')
@@ -115,7 +112,7 @@ export function ImportDialog({ close }: { close: () => void }) {
         <div className="modal-content stack">
           <input
             type="file"
-            accept=".json,.bak,application/json"
+            accept=".json,application/json"
             ref={input}
             aria-label="Backup file"
             hidden
@@ -124,7 +121,7 @@ export function ImportDialog({ close }: { close: () => void }) {
               e.target.value = ''
             }}
           />
-          {!plan ? (
+          {!incoming ? (
             <>
               <button
                 type="button"
@@ -143,11 +140,9 @@ export function ImportDialog({ close }: { close: () => void }) {
               >
                 <FileUp size={30} />
                 <strong>Choose a file or drop it here</strong>
-                <small>JSON or .bak, up to 8 MB</small>
+                <small>Ziglane JSON, up to 8 MB</small>
               </button>
-              <p className="hint">
-                Preview profiles from Ziglane, ZeroOmega or SwitchyOmega on this device before importing.
-              </p>
+              <p className="hint">Review profiles on this device before importing.</p>
             </>
           ) : (
             <>
@@ -160,11 +155,11 @@ export function ImportDialog({ close }: { close: () => void }) {
               </div>
               <div>
                 <p className="hint">
-                  {plan.source} · {quantity(plan.config.profiles.length, 'profile')} ·{' '}
-                  {quantity(countRules(plan.config), 'rule')}
+                  {quantity(incoming.profiles.length, 'profile')} ·{' '}
+                  {quantity(countRules(incoming), 'rule')}
                 </p>
                 <div className="import-summary">
-                  {plan.config.profiles.map((p) => (
+                  {incoming.profiles.map((p) => (
                     <div key={p.id} className="row">
                       <span className="color-dot" data-color={p.color} />
                       <span className="truncate">{p.name}</span>
@@ -173,17 +168,6 @@ export function ImportDialog({ close }: { close: () => void }) {
                   ))}
                 </div>
               </div>
-              {!!plan.warnings.length && (
-                <details className="import-warnings" open>
-                  <summary>{quantity(plan.warnings.length, 'import warning')}</summary>
-                  <ul>
-                    {plan.warnings.slice(0, 100).map((w, i) => (
-                      <li key={w + String(i)}>{w}</li>
-                    ))}
-                  </ul>
-                  {plan.warnings.length > 100 && <small>Showing the first 100 warnings</small>}
-                </details>
-              )}
               <div className="segments">
                 <button type="button" aria-pressed={!replace} onClick={() => setReplace(false)}>
                   Merge profiles
@@ -218,7 +202,7 @@ export function ImportDialog({ close }: { close: () => void }) {
             </p>
           )}
         </div>
-        {plan && (
+        {incoming && (
           <Footer
             close={close}
             disabled={busy}

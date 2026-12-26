@@ -11,7 +11,6 @@ function setup(list: Partial<RuleList>) {
   if (!auto) throw new Error('missing fixture')
   auto.list = {
     target: 'local',
-    format: 'Domains',
     text: 'example.com\n!internal.example.com',
     enabled: true,
     ...list,
@@ -34,29 +33,11 @@ describe('rule lists', () => {
     expect(testRoute(config, auto, 'notexample.com').target).toBe('direct')
     expect(testRoute(config, auto, 'www.example.com.evil.test').target).toBe('direct')
   })
-  it('normalizes AutoProxy base64 text and flags unsupported entries', () => {
-    const raw =
-      '[AutoProxy 0.2.9]\n! title\n||example.com^\n@@||skip.example.com\n|https://docs.example.org/\n/regex/\n||invalid.com$script'
-    const { config, auto } = setup({ format: 'AutoProxy', text: btoa(raw) })
-    expect(parseList(btoa(raw), 'AutoProxy').skipped).toEqual([6, 7])
-    expect(testRoute(config, auto, 'example.com').target).toBe('local')
-    expect(testRoute(config, auto, 'skip.example.com').target).toBe('direct')
-    expect(testRoute(config, auto, 'docs.example.org').target).toBe('local')
-  })
-  it('preserves Switchy first-match order between indexes and wildcard entries', () => {
-    const text =
-      '[SwitchyOmega Conditions]\n; comment\n!host: **.docs.example.com\n*.example.com\n!a.example.com\nurl: https://*.example.org/*\nip: 10.0.0.0/8'
-    const { config, auto } = setup({ text, format: 'Switchy' })
-    expect(testRoute(config, auto, 'dev.docs.example.com').target).toBe('direct')
-    for (const url of [
-      'docs.example.com',
-      'a.example.com',
-      'example.com',
-      'test.example.org',
-      '10.0.0.8',
-    ]) {
-      expect(testRoute(config, auto, url).target).toBe('local')
-    }
+  it('keeps unsupported saved lists as disabled drafts', () => {
+    const { config, auto } = setup({})
+    Object.assign(auto.list ?? {}, { format: 'unsupported' })
+    const saved = validateConfig(config).profiles.find((p) => p.type === 'auto')
+    expect(saved?.list).toEqual({ enabled: false, target: 'local', text: auto.list?.text })
   })
   it('handles 10000 domains in the generated PAC without a linear list scan', () => {
     const text = Array.from({ length: 10000 }, (_, i) => `api${i}.example.com`).join('\n')
@@ -71,9 +52,8 @@ describe('rule lists', () => {
     expect(answer).toBe('PROXY 127.0.0.1:7890')
   })
   it('rejects unusable data, malformed list URLs, empty enabled lists and unknown targets', () => {
-    expect(() => parseList(`#${'€'.repeat(350000)}`, 'Domains')).toThrow(/1 MB/)
-    expect(() => parseList('<html><body>oops', 'AutoProxy')).toThrow()
-    expect(() => parseList('@with result\nabc.com +proxy', 'Switchy')).toThrow()
+    expect(() => parseList(`#${'€'.repeat(350000)}`)).toThrow(/1 MB/)
+    expect(() => parseList('<html><body>oops')).toThrow()
     for (const value of [
       'http://example.org',
       'https://user:pass@example.com/',

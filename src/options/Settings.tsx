@@ -204,10 +204,6 @@ const help = [
     'The first enabled match wins. A domain rule for example.com includes the root and subdomains. A host wildcard like *.example.com includes only subdomains. HTTPS hides paths and queries. The browser automatically bypasses loopback and link-local addresses.',
   ],
   [
-    'How can I bring my ZeroOmega settings over?',
-    'Export your old settings, then choose a JSON or .bak file in Backups. Check the import warnings before merging. Common proxies, PAC scripts and single-target lists are supported. Fetch URL-only lists manually. Check any rules that used authentication, regular expressions or nested profiles before switching.',
-  ],
-  [
     'How do I get back online?',
     'Choose Direct or use Restore default in Settings. Check that the proxy is running and that the protocol and port match. For PAC profiles, check the URL or script. If you have multiple proxy extensions, disable the conflicting one before switching.',
   ],

@@ -1,4 +1,4 @@
-import { ChevronDown, FlaskConical, FolderInput, Pencil, RotateCcw, Waypoints } from 'lucide-react'
+import { ChevronDown, FlaskConical, Pencil, RotateCcw, Waypoints } from 'lucide-react'
 import {
   type Config,
   findProfile,
@@ -129,7 +129,7 @@ export function ActiveProfile({ show, go }: Actions) {
               ? 'Your operating system decides how to connect. Changes to its proxy settings apply here too.'
               : active?.type === 'direct'
                 ? 'Sites connect directly, even if a proxy is set on your device. Choose another profile to route traffic through a proxy.'
-                : 'Your browser keeps its current proxy settings. Choose a profile to start routing, or import one from ZeroOmega.'}
+                : 'Your browser keeps its current proxy settings. Choose a profile to start routing.'}
           </p>
         )}
         <div className="current-actions">
@@ -146,11 +146,6 @@ export function ActiveProfile({ show, go }: Actions) {
             >
               <Pencil size={15} />
               Edit profile
-            </button>
-          ) : !active ? (
-            <button className="btn" type="button" onClick={() => show({ type: 'import' })}>
-              <FolderInput size={16} />
-              Import from ZeroOmega
             </button>
           ) : null}
           {target && (

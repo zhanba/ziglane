@@ -47,8 +47,4 @@ Open **Ziglane → Manage profiles**. Next to **Local proxy**, choose **Edit pro
 
 Choose **Restore default** in the toolbar to return control to Chrome.
 
-## Migrate from ZeroOmega or SwitchyOmega
-
-Open **Backups → Choose backup**, select a JSON or `.bak` file, and review warnings before merging. Activate the imported profile when ready. [Check migration limits](docs/compatibility.md).
-
 [Website](https://ziglane.ryannz.com/) · [Support](SUPPORT.md) · [Privacy](PRIVACY.md)
