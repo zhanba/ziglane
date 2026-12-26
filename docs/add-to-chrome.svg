@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="210" height="48" viewBox="0 0 210 48">
+  <title>Add to Chrome</title>
+  <rect width="210" height="48" rx="24" fill="#0b57d0"/>
+  <g transform="translate(36 24)" fill="#fff">
+    <circle r="11"/>
+    <g fill="none" stroke="#0b57d0" stroke-width="1.5">
+      <circle r="4.6"/>
+      <path d="M0-4.6h11"/>
+      <path d="M3.984 2.3l-5.5 9.526M-3.984 2.3l-5.5-9.526"/>
+    </g>
+  </g>
+  <text x="121" y="30" text-anchor="middle" font-family="system-ui, Arial, sans-serif"
+        font-size="17" font-weight="500" fill="white">Add to Chrome</text>
+</svg>
