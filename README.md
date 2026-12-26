@@ -4,7 +4,7 @@ Switch proxies from the Chrome toolbar, route specific sites by rule, and previe
 
 <p align="center">
   <a href="https://chromewebstore.google.com/detail/fedeogocmohgfcjeaeajmlkfidlbgeie">
-    <img src="docs/add-to-chrome.svg" width="210" alt="Add to Chrome">
+    <img src="docs/add-to-chrome.png" width="210" height="48" alt="Add to Chrome">
   </a>
 </p>
 

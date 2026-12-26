@@ -7,3 +7,6 @@ for (const size of [16, 32, 48, 128]) {
   if (size === 128) drawing.extend({ top: 16, bottom: 16, left: 16, right: 16, background: '#00000000' })
   await drawing.png().toFile(`public/icons/${size}.png`)
 }
+
+// GitHub's raw SVG response can be blocked in Chromium. Render the README button at 3×.
+await sharp('docs/add-to-chrome.svg', { density: 216 }).png().toFile('docs/add-to-chrome.png')
