@@ -29,6 +29,12 @@ try {
     await expect(page.locator('h1')).toBeVisible()
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
     await expect(page.locator('body')).not.toContainText('{{')
+    if (path === '/' || path === '/switchyomega-alternative') {
+      const install = page.getByRole('link', { name: 'Add to Chrome' })
+      await expect(install).toHaveAttribute('href', /^https:\/\/chromewebstore\.google\.com\/detail\//)
+      await expect(install.locator('img')).toHaveAttribute('src', '/add-to-chrome.svg')
+      await install.locator('img').evaluate((img) => img.decode())
+    }
     if (path === '/privacy')
       await expect(page.getByRole('heading', { name: 'Limited use' })).toBeVisible()
     for (const width of [1440, 1024, 820, 768, 390, 320]) {
@@ -46,10 +52,6 @@ try {
           await expect(page.locator('.route > span:visible')).toContainText(result)
           await expect(page.locator('.drawing svg:visible')).toHaveCount(1)
         }
-        await expect(page.locator('.primary')).toHaveAttribute(
-          'href',
-          /^https:\/\/chromewebstore\.google\.com\/detail\//,
-        )
         await expect(page.locator('header .out')).toHaveAttribute(
           'href',
           'https://github.com/zhanba/ziglane',

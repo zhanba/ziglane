@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { copyFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { device } from './device.mjs'
@@ -46,6 +47,13 @@ const screens = [
     'Six profiles in a dark grid layout.',
   ],
 ]
+const styles = `${await read('src/ui/article.css')}\n${await read('site/site.css')}`
+function assetUrl(name, content) {
+  const version = createHash('sha256').update(content).digest('hex').slice(0, 12)
+  return `/${name}?v=${version}`
+}
+const mark = assetUrl('mark.svg', await read('public/mark.svg'))
+const stylesheet = assetUrl('site.css', styles)
 const shell = await read('site/shell.html')
 function fill(template, fields) {
   return template.replace(/\{\{([a-z]+)}}/g, (_, key) => {
@@ -63,7 +71,7 @@ async function page(name, title, description, body) {
   const canonical = `${origin}/${name === 'index' ? '' : name}`
   await emit(
     `${name}.html`,
-    fill(shell, { title, description, canonical, origin, github, body, version }),
+    fill(shell, { title, description, canonical, origin, github, body, version, mark, stylesheet }),
   )
 }
 const home = fill(await read('site/home.html'), {
@@ -71,7 +79,6 @@ const home = fill(await read('site/home.html'), {
   direct: device('direct'),
   fixed: device('fixed'),
   install: store,
-  action: 'Add to Chrome',
   screens: screens
     .map(
       ([id, title, description, alt], i) => `
@@ -117,7 +124,7 @@ await page(
   'This page could not be found.',
   '<article class="article"><h1>Page not found</h1><p><a href="/">Go to Ziglane</a> or <a href="/support">get help</a>.</p></article>',
 )
-await emit('site.css', `${await read('src/ui/article.css')}\n${await read('site/site.css')}`)
+await emit('site.css', styles)
 await emit('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`)
 await emit(
   'sitemap.xml',
@@ -126,6 +133,7 @@ await emit(
 const copies = [
   ['LICENSE', 'LICENSE.txt'],
   ['public/mark.svg'],
+  ['docs/add-to-chrome.svg'],
   ['public/Geist-OFL.txt'],
   ['public/IBM-Plex-Mono-OFL.txt'],
   ['site/_headers'],
