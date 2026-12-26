@@ -83,9 +83,9 @@ export function Device({ mode, inlet = 'L-24 147' }: { mode: Mode; inlet?: strin
         {vents.map((x) => (
           <rect key={x} x={16 + x} y="40" width="1.9" height="12" rx="1" />
         ))}
-        <path
-          d="M15 69h28l-6 6H9ZM24 77h12L19 94H9Zm4 11h16l-6 6H22Z"
-          transform="translate(6 -7)"
+        <use
+          href="/mark.svg#ziglane-mark"
+          transform="translate(16 59) scale(.45)"
           fill={active ? '#f65319' : '#46453e'}
         />
         <g transform="translate(96 15)">

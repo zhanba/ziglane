@@ -127,6 +127,8 @@ try {
   await page.evaluate(() => document.fonts.ready)
   await capture(page.locator('.popup'), 'popup', 352)
   const art = await context.newPage()
+  // Render the device on the extension origin so its SVG can reference /mark.svg.
+  await art.goto(`${base}/privacy.html`)
   await promo(art, 'promo', 440, 280)
   await promo(art, 'marquee', 1400, 560)
 } finally {
