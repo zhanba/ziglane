@@ -119,3 +119,8 @@ npm run package
 ## Public website
 
 Run `npm run site` to generate the website in `artifacts/site/`. The privacy page and bundled extension policy both come from `PRIVACY.md`. The support page comes from `SUPPORT.md`. With the Wrangler CLI installed, run `wrangler dev --local --port 5488` and then `npm run site:check` in another terminal. The install button defaults to the published Ziglane listing. Set `CHROME_STORE_URL` to override it for a different listing.
+
+## License
+
+Ziglane is licensed under the [MIT License](LICENSE).
+Third-party dependencies and fonts retain their own licenses.

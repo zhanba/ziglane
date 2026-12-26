@@ -12,6 +12,7 @@ const text = (path) => {
   assert.ok(archive[path]?.length, `Missing ${path}`)
   return new TextDecoder().decode(archive[path])
 }
+assert.equal(text('LICENSE.txt'), await readFile('LICENSE', 'utf8'))
 const manifest = JSON.parse(text('manifest.json'))
 assert.equal(manifest.name, 'Ziglane Proxy Switcher')
 assert.equal(manifest.version, pkg.version)

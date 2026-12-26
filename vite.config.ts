@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
 import { documentBody } from './scripts/documents.ts'
@@ -18,6 +19,7 @@ export default defineConfig({
       name: 'ziglane-manifest',
       apply: 'build',
       generateBundle(_, bundle) {
+        this.emitFile({ type: 'asset', fileName: 'LICENSE.txt', source: readFileSync('LICENSE') })
         // A stable worker URL can keep the old script after an unpacked upgrade.
         const worker = Object.values(bundle).find(
           (entry) => entry.type === 'chunk' && entry.isEntry && entry.name === 'background',
